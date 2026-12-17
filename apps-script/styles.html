@@ -167,6 +167,14 @@
   .tbl td.fname { font-family: var(--mono); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .tbl td.ftype { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
   .tbl td.nowrap { white-space: nowrap; }
+  .fx { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: inherit; color: var(--ink); }
+  .fx:hover { color: var(--blue); }
+  .fx:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+  .fx .chev { display: inline-block; width: 10px; font-size: 11px; color: var(--ink-3); transition: transform .15s; }
+  .fx[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  .fx .fx-n { font: 600 11px var(--font); color: var(--ink-3); background: var(--neutral2); border-radius: 51px; padding: 1px 7px; }
+  table.fl tr.fchild td { background: #fafbfc; }
+  table.fl tr[hidden] { display: none !important; }
   .tbl td code { white-space: normal; }
 
   .mth { display: inline-block; min-width: 60px; text-align: center; font: 700 11px var(--font); color: #fff; border-radius: 51px; padding: 4px 8px; letter-spacing: .4px; }

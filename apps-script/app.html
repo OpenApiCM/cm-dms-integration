@@ -98,7 +98,7 @@
       (prev ? '<button data-goto="' + prev.id + '"><small>← ' + u('prev') + '</small><b>' + prev.title + '</b></button>' : '') +
       (next ? '<button class="nx" data-goto="' + next.id + '"><small>' + u('next') + ' →</small><b>' + next.title + '</b></button>' : '') +
       '</div>';
-    var foot = '<div class="footer">© ClearMechanic · ' + u('version') + ' ' + esc(G.meta.version) + ' · ' + u('updated') + ' ' + esc(G.meta.updated) + ' · <a href="mailto:' + esc(G.meta.email) + '">' + esc(G.meta.email) + '</a></div>';
+    var foot = '<div class="footer">© ClearMechanic · ' + u('version') + ' ' + esc(G.meta.version) + ' · ' + u('updated') + ' ' + esc(G.meta.updated) + ' · <a href="' + esc(G.meta.support) + '" target="_blank" rel="noopener">' + u('support') + '</a></div>';
     return head + body + pager + foot;
   }
 
@@ -205,12 +205,44 @@
       '</th><th>' + u('description') + '</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 
+  var fieldSeq = 0;
+  /* Filas anidadas: un campo `padre.hijo` o `padre[].hijo` queda dentro de la fila `padre` / `padre[]`
+     (si existe en la misma tabla) y se muestra al expandirla. */
   function fieldsTable(rows) {
     var lbl = { y: u('yes'), n: u('no'), c: u('conditional') };
+    var names = rows.map(function (r) { return r[0]; });
+    var info = rows.map(function (r) {
+      var parent = null;
+      names.forEach(function (p) { if (r[0].indexOf(p + '.') === 0 && (!parent || p.length > parent.length)) parent = p; });
+      return { parent: parent, id: 'f' + (++fieldSeq) };
+    });
+    var byName = {};
+    names.forEach(function (n, i) { byName[n] = i; });
+    var kids = rows.map(function () { return 0; });
+    info.forEach(function (x) { if (x.parent) kids[byName[x.parent]]++; });
+    function anc(i) { var a = [], p = info[i].parent; while (p) { a.push(info[byName[p]].id); p = info[byName[p]].parent; } return a; }
     return '<div class="tbl-wrap"><table class="tbl fl"><thead><tr><th>' + u('field') + '</th><th>' + u('type') + '</th><th>' + u('required') +
-      '</th><th>' + u('description') + '</th></tr></thead><tbody>' + rows.map(function (r) {
-        return '<tr><td class="fname">' + esc(r[0]) + '</td><td class="ftype">' + esc(r[1]) + '</td><td><span class="req ' + r[2] + '">' + lbl[r[2]] + '</span></td><td>' + r[3] + '</td></tr>';
+      '</th><th>' + u('description') + '</th></tr></thead><tbody>' + rows.map(function (r, i) {
+        var x = info[i], a = anc(i), depth = a.length;
+        var name = x.parent ? r[0].slice(x.parent.length + 1) : r[0];
+        var toggle = kids[i] ? '<button class="fx" type="button" data-fx="' + x.id + '" aria-expanded="false"><span class="chev">▸</span>' + esc(name) + ' <span class="fx-n">' + kids[i] + '</span></button>' : esc(name);
+        return '<tr' + (x.parent ? ' class="fchild" hidden data-fpar="' + info[byName[x.parent]].id + '" data-fanc="' + a.join(' ') + '"' : '') + '>' +
+          '<td class="fname" title="' + esc(r[0]) + '"' + (depth ? ' style="padding-left:' + (12 + depth * 20) + 'px"' : '') + '>' + toggle + '</td><td class="ftype">' + esc(r[1]) +
+          '</td><td><span class="req ' + r[2] + '">' + lbl[r[2]] + '</span></td><td>' + r[3] + '</td></tr>';
       }).join('') + '</tbody></table></div>';
+  }
+  function toggleField(btn) {
+    var id = btn.getAttribute('data-fx'), open = btn.getAttribute('aria-expanded') !== 'true', body = btn.closest('tbody');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      body.querySelectorAll('tr[data-fpar="' + id + '"]').forEach(function (tr) { tr.hidden = false; });
+    } else {
+      body.querySelectorAll('tr[data-fanc]').forEach(function (tr) {
+        if ((' ' + tr.getAttribute('data-fanc') + ' ').indexOf(' ' + id + ' ') < 0) return;
+        tr.hidden = true;
+        var b = tr.querySelector('[data-fx]'); if (b) b.setAttribute('aria-expanded', 'false');
+      });
+    }
   }
 
   function archBlock(b) {
@@ -428,8 +460,9 @@
 
   root.addEventListener('click', function (ev) {
     if (ev.target.closest('a[target="_blank"]')) return; // enlaces externos (Docs): no activar el paso
-    var t = ev.target.closest('[data-goto],[data-lang],[data-act],[data-tab],[data-seqact],[data-step],[data-copy],[data-exdir],[data-exinteg]');
+    var t = ev.target.closest('[data-goto],[data-lang],[data-act],[data-tab],[data-seqact],[data-step],[data-copy],[data-exdir],[data-exinteg],[data-fx]');
     if (!t) return;
+    if (t.hasAttribute('data-fx')) { toggleField(t); return; }
     if (t.hasAttribute('data-goto')) { ev.preventDefault(); go(t.getAttribute('data-goto')); return; }
     if (t.hasAttribute('data-lang')) { setLang(t.getAttribute('data-lang')); return; }
     if (t.hasAttribute('data-copy')) { copyText(t.closest('.code').querySelector('pre').textContent, t); return; }
